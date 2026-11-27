@@ -3,44 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launch Radar — which token launch is worth farming next?</title>
+<title>Token Launch Radar — radar-4</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board-wrap">Skip to the board</a>
-<header class="top">
-  <div class="brand"><span class="dot" aria-hidden="true"></span>LAUNCH RADAR <span class="model-badge">RADAR-3</span></div>
-  <div class="top-meta" id="top-meta"></div>
+<noscript><p style="padding:16px 24px">This dashboard needs JavaScript: the board is rendered from the snapshot data in <code>data.js</code>.</p></noscript>
+<a class="skip" href="#board-wrap">Skip to board</a>
+<header class="shell">
+  <div class="brand"><span class="dot" aria-hidden="true"></span><span class="brand-name">TOKEN RADAR</span><span class="model-badge" id="model-badge">radar-4</span></div>
+  <div class="head-meta" id="head-meta">Loading snapshot…</div>
 </header>
-<main id="app" aria-busy="true">
+<main class="shell" id="app" aria-busy="true">
   <section class="lede">
-    <div class="lede-main">
-      <h1>Which token launch is worth farming next?</h1>
-      <p id="lede-a"></p>
-      <p id="lede-b"></p>
-      <p class="formula" id="formula"></p>
+    <div>
+      <h1>Every pre-token protocol, priced like a launch.</h1>
+      <p>The radar fits a launch-value curve to the traded tokens in the sealed DefiLlama snapshot, shrinks it toward the flat multiple, and prices every protocol that records no token by expected launch value: implied value times launch odds. Each row carries its factor breakdown, a conformal value interval, a rank range, and a farm plan costed to the dollar.</p>
+      <p class="lede-note">Implied value is a model output, not a market price, a prediction or a guarantee. Gas costs are approximations for budgeting, not quotes.</p>
     </div>
-    <aside class="facts" id="facts" aria-label="Key facts"></aside>
+    <dl class="facts" id="facts"></dl>
   </section>
-  <section class="strip" id="strip" aria-label="Integrity strip"></section>
-  <nav class="tabs" id="tabs" aria-label="Views"></nav>
-  <section id="board-wrap">
-    <div class="filters" id="filters"></div>
+
+  <section class="kpis" id="kpis" aria-label="Key figures"></section>
+  <p class="integrity" id="integrity"></p>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tab-board" aria-pressed="true" data-tab="board">Board</button>
+    <button type="button" role="tab" id="tab-live" aria-pressed="false" data-tab="live">Live tokens</button>
+    <button type="button" role="tab" id="tab-model" aria-pressed="false" data-tab="model">Model &amp; audit</button>
+  </nav>
+
+  <section id="view-board" role="tabpanel" aria-labelledby="tab-board">
+    <div class="controls">
+      <label class="search-label">Search <input type="search" id="q" placeholder="Name or slug…" aria-label="Search by name or slug"></label>
+      <label>Category <select id="f-cat" aria-label="Filter by category"><option value="">All categories</option></select></label>
+      <label>Chain <select id="f-chain" aria-label="Filter by chain"><option value="">All chains</option></select></label>
+      <label class="check"><input type="checkbox" id="f-watch"> Watchlist only</label>
+    </div>
     <p class="count" id="count"></p>
-    <div class="table-wrap" id="table-wrap"></div>
-    <div class="empty" id="empty" hidden>
-      <h2>No protocols match</h2>
-      <p>Loosen the search or clear a filter.</p>
-      <button type="button" id="clear-filters">Clear filters</button>
+    <div id="board-wrap">
+      <table id="board">
+        <caption>Ranked pre-token protocols by expected launch value</caption>
+        <thead>
+          <tr>
+            <th scope="col"><button type="button" data-sort="rank">Rank</button></th>
+            <th scope="col"><button type="button" data-sort="name">Protocol</button></th>
+            <th scope="col"><button type="button" data-sort="category">Category</button></th>
+            <th scope="col"><button type="button" data-sort="tvl_usd">TVL</button></th>
+            <th scope="col"><button type="button" data-sort="implied_value_usd">Implied</button></th>
+            <th scope="col"><button type="button" data-sort="odds">Odds</button></th>
+            <th scope="col"><button type="button" data-sort="expected_value_usd">Expected</button></th>
+            <th scope="col"><button type="button" data-sort="value_low_usd">Value range</button></th>
+            <th scope="col"><button type="button" data-sort="rank_low">Rank range</button></th>
+            <th scope="col"><button type="button" data-sort="verdict">Farm</button></th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>
+        <h2>No protocols match these filters</h2>
+        <p>Try a shorter search, another category, or clear the filters.</p>
+        <button type="button" id="clear-filters">Clear filters</button>
+      </div>
     </div>
   </section>
-  <section id="panel-wrap"></section>
+
+  <section id="view-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+    <p class="panel-note">Protocols that already record a token, at the market's own value. They are never ranked as launches; the two watchlist rows that already have a token stay on the board for coverage and are flagged there.</p>
+    <table id="live-table">
+      <caption>Live-token protocols by market cap</caption>
+      <thead><tr><th scope="col">Protocol</th><th scope="col">Category</th><th scope="col">Chains</th><th scope="col">TVL</th><th scope="col">Market cap</th></tr></thead>
+      <tbody id="live-body"></tbody>
+    </table>
+  </section>
+
+  <section id="view-model" role="tabpanel" aria-labelledby="tab-model" hidden>
+    <div id="model-body"></div>
+    <h2>Model sandbox</h2>
+    <p class="panel-note">Change the constants and the board re-ranks live, from the snapshot's own figures. The sandbox never changes the shipped board; it shows how sensitive the ranking is to the model.</p>
+    <div class="sandbox" id="sandbox">
+      <label>OLS weight in the size curve <input type="number" id="sb-shrink" min="0" max="1" step="0.05" value="0.70"> <span class="hint">0 = flat multiple only, 1 = pure OLS</span></label>
+      <label>Flat multiple <input type="number" id="sb-flat" min="0.05" max="1" step="0.05" value="0.30"></label>
+      <label>Growth weight <input type="number" id="sb-growth" min="0" max="1" step="0.05" value="0.60"></label>
+      <label>Odds scale <input type="number" id="sb-odds" min="0.1" max="1.5" step="0.05" value="1.00"> <span class="hint">multiplies every row's odds, capped at 0.90</span></label>
+      <button type="button" id="sb-reset">Reset to radar-4</button>
+    </div>
+    <p class="count" id="sandbox-count"></p>
+    <ol class="sandbox-top" id="sandbox-top"></ol>
+  </section>
 </main>
-<div class="drawer" id="drawer" role="dialog" aria-label="Protocol detail" hidden>
-  <button type="button" class="drawer-close" id="drawer-close">Close ×</button>
+
+<aside id="drawer" role="dialog" aria-label="Protocol detail" hidden>
+  <button type="button" id="drawer-close" aria-label="Close detail">×</button>
   <div id="drawer-body"></div>
-</div>
-<script src="../data.js"></script>
+</aside>
+
+<footer class="shell">
+  <p>Snapshot: DefiLlama protocols, frozen at build time. No network, no live prices: every number is in the snapshot or derived from it by a shown formula. See <a href="MODEL.md">MODEL.md</a> for the full model card.</p>
+</footer>
+<script src="data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
